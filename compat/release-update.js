@@ -1,5 +1,5 @@
 (() => {
-  const release = "20261201a";
+  const release = "20261201b";
   let edited = false, checking = false;
   document.addEventListener("input", () => {
     edited = true;

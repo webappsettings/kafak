@@ -3571,11 +3571,14 @@ async function runPrintLogic(checkboxes, directData = null) {
     if(typeof updatePrintPrediction==='function')await updatePrintPrediction();
     const printWin = window.open('', 'AddressPrintWindow', 'width=600,height=800');
 
+    if (!printWin) { showToast('warning', 'Allow the address print window, then retry.'); return; }
+    // Keep a rounding allowance inside A6; start each subsequent label explicitly.
     let extraCss = `
         @media print {
             @page { size: 105mm 148mm; margin: 0mm; }
-            body { width: 105mm; height: 148mm; margin: 0; padding: 0; }
-            .label-page { width: 105mm !important; height: 148mm !important; max-height: 148mm !important; margin: 0 !important; page-break-after: always; page-break-inside: avoid; box-sizing: border-box; overflow: hidden; position: relative; }
+            html, body { width: 105mm; height: auto; min-height: 0; margin: 0; padding: 0; background: #fff; }
+            .label-page { width: 105mm !important; height: 147.8mm !important; max-height: 147.8mm !important; margin: 0 !important; break-after: auto; page-break-after: auto; break-before: page; page-break-before: always; break-inside: avoid; page-break-inside: avoid; box-sizing: border-box; overflow: hidden; position: relative; }
+            .label-page:first-child { break-before: auto; page-break-before: auto; }
         }
         * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
     `;
@@ -3731,10 +3734,29 @@ async function runPrintLogic(checkboxes, directData = null) {
     });
 
     htmlContent += `</body></html>`;
-    printWin.document.write(htmlContent);
-    printWin.document.close();
+    const addressPrintUrl = URL.createObjectURL(new Blob([htmlContent.replace('<head>', '<head><base href="' + new URL('.', window.location.href).href + '">')], {type: 'text/html;charset=utf-8'}));
+    printWin.location.href = addressPrintUrl;
 
-    setTimeout(() => { printWin.focus(); printWin.print(); }, 500);
+    try {
+        await new Promise((resolve, reject) => {
+            const started = Date.now(), timer = setInterval(() => {
+                if (printWin.closed) { clearInterval(timer); reject(Error('Address print window closed.')); return; }
+                const images = [...printWin.document.images];
+                if (printWin.location.href === addressPrintUrl && printWin.document.readyState === 'complete' && images.length >= labelsData.length && images.every(img => img.complete)) {
+                    clearInterval(timer);
+                    images.every(img => img.naturalWidth > 0) ? resolve() : reject(Error('Address label image did not load. Retry printing.'));
+                } else if (Date.now() - started > 15000) {
+                    clearInterval(timer); reject(Error('Address label is still loading. Retry printing.'));
+                }
+            }, 100);
+        });
+        await Promise.all([...printWin.document.images].map(img => typeof img.decode === 'function' ? img.decode() : Promise.resolve()));
+        if (printWin.document.fonts?.ready) await Promise.race([printWin.document.fonts.ready, new Promise(resolve => setTimeout(resolve, 3000))]);
+        printWin.focus();
+        await new Promise(resolve => { setTimeout(resolve, 250); printWin.requestAnimationFrame(() => printWin.requestAnimationFrame(resolve)); });
+        printWin.print();
+    } catch (error) { showToast('warning', error.message); }
+    finally { setTimeout(() => URL.revokeObjectURL(addressPrintUrl), 300000); }
 }
 
 // 🔥 SAFE DATE FORMATTER (Fixes missing function error for A6 Print)
