@@ -38,6 +38,7 @@ function _toPrimitive(t, e) {
 }
 (function(scope) {
   "use strict";
+  const pageHeight = 296.8, largeHeight = 59.35;
   const types = {
     W650: {
       name: "Wild Honey 650g",
@@ -45,7 +46,7 @@ function _toPrimitive(t, e) {
       mrp: "750.00",
       batch: "",
       width: 210,
-      height: 59.4
+      height: largeHeight
     },
     C650: {
       name: "Cheruthen 650g",
@@ -53,14 +54,14 @@ function _toPrimitive(t, e) {
       mrp: "2200.00",
       batch: "HN26LY02",
       width: 210,
-      height: 59.4
+      height: largeHeight
     },
     C300: {
       name: "Cheruthen 300g",
       image: "label-cheruthen-300.jpg",
       mrp: "1020.00",
       batch: "HN26LY02",
-      width: 148.5,
+      width: 148.4,
       height: 700 * 25.4 / 300
     }
   };
@@ -71,8 +72,7 @@ function _toPrimitive(t, e) {
     '"': "&quot;",
     "'": "&#39;"
   })[c]);
-  const date = () => {
-    const d = /* @__PURE__ */ new Date();
+  const date = (d = /* @__PURE__ */ new Date()) => {
     return new Intl.DateTimeFormat("en-GB", {
       timeZone: "Asia/Kolkata",
       day: "2-digit",
@@ -80,6 +80,9 @@ function _toPrimitive(t, e) {
       year: "2-digit"
     }).format(d);
   };
+  function packingDate(value, manual, today) {
+    return manual && value ? value : today;
+  }
   function items(order) {
     var _order$items, _order$Order_Items;
     const rows = (_order$items = order.items) !== null && _order$items !== void 0 && _order$items.length ? order.items : (_order$Order_Items = order.Order_Items) !== null && _order$Order_Items !== void 0 && _order$Order_Items.length ? order.Order_Items : [{
@@ -169,13 +172,13 @@ function _toPrimitive(t, e) {
     const t = types[label2.type], small = label2.type === "C300";
     return `<div class="label-art ${small ? "small-label" : ""}" data-type="${label2.type}"><img src="${escape(label2.image || t.image)}" alt="${escape(t.name)}"><div class="label-values"><div>${escape(label2.mrp)}</div><div>${escape(label2.batch)}</div><div>${escape(label2.date)}</div></div></div>`;
   }
-  const css = `@page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;padding:0;background:white;font-family:Arial,sans-serif}.sheet{width:210mm;height:297mm;overflow:hidden;break-after:page;page-break-after:always;position:relative;background:#fff}.sheet:last-child{break-after:auto;page-break-after:auto}.large-row{width:210mm;height:59.4mm}.label-art{width:210mm;height:59.4mm;position:relative;overflow:hidden}.label-art img{position:absolute;width:100%;height:100%;object-fit:fill}.label-values{position:absolute;left:82.3%;top:16%;width:11.55%;height:19%;background:white;border-radius:1mm;padding:.6mm 1mm;font-size:2.5mm;font-weight:700;line-height:3.3mm;white-space:nowrap}.small-label{width:148.5mm;height:${types.C300.height}mm}.small-label .label-values{left:82.2%;top:11.5%;width:14.55%;height:14.3%;padding:.4mm 1mm;font-size:2.1mm;line-height:2.6mm;font-weight:500}.small-row{width:210mm;height:${types.C300.height}mm;display:flex}.small-rotated-row{width:210mm;height:148.5mm;display:flex}.rotated-cell{position:relative;width:${types.C300.height}mm;height:148.5mm;overflow:hidden}.rotated-cell .label-art{position:absolute;left:${types.C300.height}mm;top:0;transform-origin:0 0;transform:rotate(90deg)}@media screen{body{background:#ddd}.sheet{margin:12px auto;box-shadow:0 1px 8px #888}}`;
+  const css = `@page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;padding:0;background:white;font-family:Arial,sans-serif}.sheet{width:210mm;height:${pageHeight}mm;overflow:hidden;break-before:page;page-break-before:always;break-inside:avoid;page-break-inside:avoid;position:relative;background:#fff}.sheet:first-child{break-before:auto;page-break-before:auto}.large-row{width:210mm;height:${largeHeight}mm}.label-art{width:210mm;height:${largeHeight}mm;position:relative;overflow:hidden}.label-art img{position:absolute;width:100%;height:100%;object-fit:fill}.label-values{position:absolute;left:82.3%;top:16%;width:11.55%;height:19%;background:white;border-radius:1mm;padding:.6mm 1mm;font-size:2.5mm;font-weight:700;line-height:3.3mm;white-space:nowrap}.small-label{width:${types.C300.width}mm;height:${types.C300.height}mm}.small-label .label-values{left:82.2%;top:11.5%;width:14.55%;height:14.3%;padding:.4mm 1mm;font-size:2.1mm;line-height:2.6mm;font-weight:500}.small-row{width:210mm;height:${types.C300.height}mm;display:flex}.small-rotated-row{width:210mm;height:${types.C300.width}mm;display:flex}.rotated-cell{position:relative;width:${types.C300.height}mm;height:${types.C300.width}mm;overflow:hidden}.rotated-cell .label-art{position:absolute;left:${types.C300.height}mm;top:0;transform-origin:0 0;transform:rotate(90deg)}@media screen{body{background:#ddd}.sheet{margin:12px auto;box-shadow:0 1px 8px #888}}`;
   function documentHtml(labels, limit, layout) {
     const pages = layout || paginate(labels, limit);
     return `<!doctype html><html><head><meta charset="utf-8"><title>KAFAK Product Labels</title><style>${css}</style></head><body>` + pages.map((page) => {
       let out = page.large.map((l) => `<div class="large-row">${labelHtml(l)}</div>`).join("");
-      const space = 297 - page.large.length * 59.4, leftCount = Math.min(page.small.length, Math.floor((space + 1e-3) / types.C300.height));
-      if (page.small.length) out += `<div class="small-block" style="position:relative;width:210mm;height:${space}mm">` + page.small.map((l, n) => n < leftCount ? `<div class="small-row" style="position:absolute;left:0;top:${n * types.C300.height}mm">${labelHtml(l)}</div>` : `<div class="rotated-cell" style="position:absolute;left:148.5mm;top:${(n - leftCount) * 148.5}mm">${labelHtml(l)}</div>`).join("") + "</div>";
+      const space = pageHeight - page.large.length * largeHeight, leftCount = Math.min(page.small.length, Math.floor((space + 1e-3) / types.C300.height));
+      if (page.small.length) out += `<div class="small-block" style="position:relative;width:210mm;height:${space}mm">` + page.small.map((l, n) => n < leftCount ? `<div class="small-row" style="position:absolute;left:0;top:${n * types.C300.height}mm">${labelHtml(l)}</div>` : `<div class="rotated-cell" style="position:absolute;left:${types.C300.width}mm;top:${(n - leftCount) * types.C300.width}mm">${labelHtml(l)}</div>`).join("") + "</div>";
       return '<section class="sheet">' + out + "</section>";
     }).join("") + "</body></html>";
   }
@@ -275,6 +278,9 @@ function _toPrimitive(t, e) {
   const core = {
     types,
     date,
+    packingDate,
+    pageHeight,
+    largeHeight,
     items,
     printed,
     demand,
@@ -292,6 +298,7 @@ function _toPrimitive(t, e) {
   }
   scope.KafakProductLabels = core;
   let predictionSerial = 0, settings = {}, previewType = "W650", fillType = "W650", dirtyBatch = false;
+  const manualDates = /* @__PURE__ */ new Set();
   const original = {
     inject: scope.injectLeftDrawer,
     batch: scope.refreshLabelBatch
@@ -352,7 +359,15 @@ function _toPrimitive(t, e) {
     return parts.length === 3 ? "20" + parts[2].slice(-2) + "-" + parts[1] + "-" + parts[0] : value;
   };
   const displayDate = (value) => /^\d{4}-\d\d-\d\d$/.test(value) ? value.slice(8) + "/" + value.slice(5, 7) + "/" + value.slice(2, 4) : "";
+  function refreshPackingDates() {
+    const today = iso(date());
+    for (const type of Object.keys(types)) {
+      const field = document.getElementById(ids(type).date);
+      if (field) field.value = packingDate(field.value, manualDates.has(type), today);
+    }
+  }
   function readSettings() {
+    refreshPackingDates();
     for (const type of Object.keys(types)) {
       const id = ids(type);
       if (document.getElementById(id.mrp)) settings[type] = {
@@ -382,7 +397,7 @@ function _toPrimitive(t, e) {
       W650: {
         mrp: $("#label-mrp").val(),
         batch: $("#label-batch").val(),
-        date: $("#label-date").val()
+        date: date()
       },
       C650: {
         mrp: "2200.00",
@@ -423,6 +438,10 @@ function _toPrimitive(t, e) {
       };
       for (const input of detail.querySelectorAll("input")) input.oninput = () => {
         if (input.id === "label-batch") dirtyBatch = true;
+        if (input.id === ids(type).date) {
+          if (input.value) manualDates.add(type);
+          else manualDates.delete(type);
+        }
         previewType = type;
         readSettings();
         preview();
@@ -689,6 +708,7 @@ Print: ${j.requested} requested + ${j.extras} extra${j.extras ? " " + types[fill
       type: "text/html;charset=utf-8"
     }));
     try {
+      var _w$document$fonts;
       w.location.href = url;
       await new Promise((resolve, reject) => {
         const started = Date.now(), timer = setInterval(() => {
@@ -699,7 +719,7 @@ Print: ${j.requested} requested + ${j.extras} extra${j.extras ? " " + types[fill
           }
           try {
             const images = [...w.document.images];
-            if (w.document.readyState === "complete" && images.length === j.labels.length && images.every((i) => i.complete)) {
+            if (w.location.href === url && w.document.readyState === "complete" && images.length === j.labels.length && images.every((i) => i.complete)) {
               clearInterval(timer);
               images.every((i) => i.naturalWidth) ? resolve() : reject(Error("Label image could not load. Retry printing."));
             } else if (Date.now() - started > 3e4) {
@@ -710,7 +730,13 @@ Print: ${j.requested} requested + ${j.extras} extra${j.extras ? " " + types[fill
           }
         }, 100);
       });
+      await Promise.all([...w.document.images].map((i) => typeof i.decode === "function" ? i.decode() : Promise.resolve()));
+      if ((_w$document$fonts = w.document.fonts) !== null && _w$document$fonts !== void 0 && _w$document$fonts.ready) await w.document.fonts.ready;
       w.focus();
+      await new Promise((resolve) => {
+        setTimeout(resolve, 250);
+        w.requestAnimationFrame(() => w.requestAnimationFrame(resolve));
+      });
       w.print();
     } catch (e) {
       localStorage.removeItem("kafak-label-print-receipt");
@@ -740,6 +766,12 @@ Print: ${j.requested} requested + ${j.extras} extra${j.extras ? " " + types[fill
       showToast("error", e.message + " Print receipt kept; click PRINT LABELS to retry saving without printing again.");
     }
   }
+  window.addEventListener("focus", () => {
+    if (document.getElementById("label-product-type")) preview();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && document.getElementById("label-product-type")) preview();
+  });
   scope.KafakProductLabels.editStock = editStock;
   scope.injectLeftDrawer = function() {
     original.inject();
