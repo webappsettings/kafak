@@ -2032,6 +2032,10 @@ window.checkForChanges = function() {
     }
   }
 };
+function showOrderCreateError(err) {
+  const offline = !err || err instanceof TypeError && !err.status || /failed to fetch|load failed|networkerror/i.test(String(err && err.message));
+  Swal.fire("Error", offline ? "Network Error" : String(err.message || "Failed to create new order"), "error");
+}
 window.submitQuickOrder = async function() {
   let btn = $(".btn-update-sage");
   if (btn.data("is-processing") === "active") return;
@@ -2229,7 +2233,7 @@ window.submitQuickOrder = async function() {
       }).catch((err) => {
         showLoader(false);
         restoreBtn();
-        Swal.fire("Error", "Network Error", "error");
+        showOrderCreateError(err);
       });
       return;
     }
@@ -2399,7 +2403,7 @@ Please GPay the balance to confirm. 👍`;
       }).catch((err) => {
         showLoader(false);
         restoreBtn();
-        Swal.fire("Error", "Network Error", "error");
+        showOrderCreateError(err);
       });
     };
     let processUpdate = function(showInvoicePrompt = false) {

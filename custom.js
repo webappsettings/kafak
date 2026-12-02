@@ -2141,6 +2141,12 @@ window.checkForChanges = function () {
 }
 
 
+// Show the real reason a new order was not saved; only a failed connection is a network error.
+function showOrderCreateError(err) {
+  const offline = !err || (err instanceof TypeError && !err.status) || /failed to fetch|load failed|networkerror/i.test(String(err && err.message));
+  Swal.fire('Error', offline ? 'Network Error' : String(err.message || 'Failed to create new order'), 'error');
+}
+
 window.submitQuickOrder = async function () {
   let btn = $('.btn-update-sage');
   if (btn.data('is-processing') === 'active') return; // 🔥 Double execution തടയുന്നു
@@ -2293,7 +2299,7 @@ window.submitQuickOrder = async function () {
               else window.location.href = `order.html?oid=${res.orderid}`;
             });
           } else { Swal.fire('Error', 'Failed to create new order', 'error'); }
-        }).catch(err => { showLoader(false); restoreBtn(); Swal.fire('Error', 'Network Error', 'error'); });
+        }).catch(err => { showLoader(false); restoreBtn(); showOrderCreateError(err); });
       return;
     }
 
@@ -2415,7 +2421,7 @@ window.submitQuickOrder = async function () {
         }).catch(err => {
           showLoader(false);
           restoreBtn();
-          Swal.fire('Error', 'Network Error', 'error');
+          showOrderCreateError(err);
         });
     };
 
