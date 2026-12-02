@@ -264,9 +264,10 @@ function _toPrimitive(t, e) {
     async submit(data) {
       var _window$KafakOrderCou6;
       await load();
-      const quick = $("#quick-qty").is(":visible"), sku = selected(quick);
+      const quick = $("#quick-qty").is(":visible"), sku = selected(quick), provider = (_window$KafakOrderCou6 = window.KafakOrderCourierUI) === null || _window$KafakOrderCou6 === void 0 ? void 0 : _window$KafakOrderCou6.provider(quick), p = checkout.priced;
+      if (sku && storage.getItem("kafakAdmin") === "true" && (!p || p.sku !== sku || p.state !== data.state || (p.provider || "") !== (provider || "")) && !await checkout.price(sku, data.state, provider)) throw Error("Wait for the current delivery total before submitting.");
       const result = await checkout.submit(_objectSpread(_objectSpread({}, data), {}, {
-        provider: (_window$KafakOrderCou6 = window.KafakOrderCourierUI) === null || _window$KafakOrderCou6 === void 0 ? void 0 : _window$KafakOrderCou6.provider(quick),
+        provider,
         preorderConfirmed: isOutOfStock
       }), sku);
       return {
