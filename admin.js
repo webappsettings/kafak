@@ -766,7 +766,7 @@ window.toggleCheruthenFilter = function (event, chip) {
     list.querySelectorAll('.courier-filter,.qty-filter,.ord-filter').forEach(el=>{el.classList.remove('active-filter');el.style.backgroundColor='transparent';el.style.color='#64748b';});
     list.querySelectorAll('[data-card-cheruthen],.sticky-date-wrapper').forEach(el=>el.style.display='');
     window.cheruthenFilter=next;
-    const historyKey={'list-sub-sent':'sent','list-disp-tracked':'disp_track'}[next.listId];
+    const historyKey={'list-sub-sent':'sent','list-disp-new':'disp_new','list-disp-tracked':'disp_track'}[next.listId];
     if (!next.groupId&&historyKey&&window.expandedOrderHistory&&!window.expandedOrderHistory[historyKey]) {
         window.expandedOrderHistory[historyKey]=true;renderTabsWithLimit();return;
     }
@@ -1115,7 +1115,16 @@ function renderTabs(orders, externalCounts = null) {
     let firstDateFlags = { new: true, sent: true, paid_new: true, paid_print: true, disp_new: true, disp_track: true };
 
     let oldTrackingCount = 0, oldSentCount = 0, oldPendingCount = 0, oldDispNewCount = 0;
-    let visibleDates = { sent: new Set(), disp_track: new Set(), new: new Set(), disp_new: new Set() };
+    const recentActivityDays = adminRecentActivityDays(orders.flatMap(order => {
+        if (!matchesCheruthenStateView(order)) return [];
+        const info = getOrderInfo(order);
+        if (info.status === 'Sent') return [{tab:'sent', time:info.tDate.getTime()}];
+        if (info.status === 'Dispatched') {
+            const tracked = order.tracking || getMetaStatus(order.adminMeta, info.status).isTracked;
+            return [{tab:tracked ? 'disp_track' : 'disp_new', time:info.dDate.getTime()}];
+        }
+        return [];
+    }));
 
     window.showAllSent = window.showAllSent || false;
     window.showAllPending = window.showAllPending || false;
@@ -1216,7 +1225,7 @@ function renderTabs(orders, externalCounts = null) {
             if (htmlDrawCounts[dateKey] === undefined) htmlDrawCounts[dateKey] = 0;
 
             const createdToday = adminDayKey(info.tDate) === todayIST;
-            if (!['sent','disp_track'].includes(dateKey) || window.expandedOrderHistory[dateKey] || !Number.isFinite(displayDateRaw) || displayDateRaw<=0 || displayDateRaw>=Date.now()-2*24*60*60*1000) {
+            if (adminActivityVisible(dateKey, displayDateRaw, recentActivityDays, window.expandedOrderHistory)) {
 
                 let safeGroupId = dateKey + '_' + dateLabel.replace(/[^a-zA-Z0-9]/g, '_');
 
@@ -2112,7 +2121,23 @@ function adminDayKey(value) {
     const date = value instanceof Date ? value : new Date(value);
     if (!Number.isFinite(date.getTime())) return '';
     adminDayKey.formatter ||= new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' });
-    return adminDayKey.formatter.format(date);
+    const parts = Object.fromEntries(adminDayKey.formatter.formatToParts(date).map(part => [part.type,part.value]));
+    return `${parts.year}-${parts.month}-${parts.day}`;
+}
+// Choose actual activity dates per tab, so a weekend/gap never empties a nonempty queue.
+function adminRecentActivityDays(entries) {
+    const days = {sent:new Set(), disp_new:new Set(), disp_track:new Set()};
+    for (const {tab,time} of entries) {
+        if (!days[tab] || !Number.isFinite(time) || time <= 0) continue;
+        const day = adminDayKey(time);
+        if (day) days[tab].add(day);
+    }
+    return Object.fromEntries(Object.entries(days).map(([tab,dates]) => [tab,new Set([...dates].sort().slice(-2))]));
+}
+function adminActivityVisible(tab, time, days, expanded = {}) {
+    if (!Object.prototype.hasOwnProperty.call(days,tab) || expanded[tab]) return true;
+    if (!Number.isFinite(time) || time <= 0) return true;
+    return days[tab].has(adminDayKey(time));
 }
 window.tabLimits = { new: Infinity, sent: Infinity, paid_new: Infinity, paid_print: Infinity, disp_new: Infinity, disp_track: Infinity };
 
@@ -2130,7 +2155,7 @@ function hasOlderOrdersForTab(tabKey) {
 }
 
 window.loadMoreCards = async function (tabKey) {
-    if(['sent','disp_track'].includes(tabKey)){window.expandedOrderHistory[tabKey]=true;filterOrders(false);return;}
+    if(['sent','disp_new','disp_track'].includes(tabKey)){window.expandedOrderHistory[tabKey]=true;filterOrders(false);return;}
     if(hasOlderOrdersForTab(tabKey)){
         if(businessHistoryLoading)return;
         businessHistoryLoading=true;

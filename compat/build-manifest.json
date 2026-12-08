@@ -1,7 +1,7 @@
 {
   "inputs": {
     "address-runtime.js": "347c0adfd8d0508d0ee6836eba49cb1d8af9dc5b6ab21d1cf3803b56215d7c75",
-    "order-runtime.js": "e4e77c8e29ab33c644ef41346c1559d79d5e5bcd2c7936a7fd8f8e7c83d650b3",
+    "order-runtime.js": "0f8ad51eed0a59d6b4e0451759a5b814ecfe9bfdee0d6f31b18a0a0880771f49",
     "order-admin-actions.js": "18b41b5c3a9d72011b6696a14fad0e86c1d68b627592789c1c94ca860dd4951c",
     "order-customer-storage.js": "9ccaafc02dbfff931857adde8ec5cf1d1804846691322adcde5ad5e733df3e05",
     "order-presentation.js": "38ceaf2157add250831cf9700c4f7c075edf9153aca056f7b65642d88380a9e9",
@@ -20,7 +20,7 @@
     "order-recovery.js": "dc75b80f4d58fa163cb66ef1443d8f15ce69dcc9e035d9bdbcd001f183b0c4d1",
     "business-admin-commands.js": "8983c8e1fc7b9df81872c77c117bee785070ff9b5417683fd5bc408827c0a12a",
     "business-admin-transport.js": "c31a7b962bccae5c8dc82dcb4d2458d311e30c1789c40f9c3252c99febe18a11",
-    "release-update.js": "cdd84ed58fd56cb2119ca78670246d29d702ff27ab63800ab82ea7e209141293",
+    "release-update.js": "bb4bc0a0faa4831ed9a89d7131ac68648046e9a6ff8352f6827c378a0ee2e017",
     "translations.js": "c0ec29c11928cbdbee3845772e3bb723730ade62074cc9be979f4cc45ccdb2f6",
     "o/open.js": "60eaf6cda9be1d3138315e5b1bfcd0c546d47e5394360edef3c7a8365e79d17c",
     "build/order-polyfills.js": "af4242f99a00e9fb881700eb96eef46c4455d35d0afe47d657bf5228e954712a",
@@ -49,10 +49,10 @@
     "compat/order-customer-storage.js": "6e1b646467b9cd7fd8abf43b1aa75f51d1ccebf0945f546678de765741acb94d",
     "compat/order-presentation.js": "0ace18ca39768f1fda79c4b2bdbcba0c5fba8e51da411014920108b1279914d6",
     "compat/order-recovery.js": "05b21e61185c11c8070210878c9664428709f98e741eaedf18bb1fdd7004d517",
-    "compat/order-runtime.js": "86e4e99b955a0cdac162f0c25a9095e35400be3a6824e122459a1b3d139143a0",
+    "compat/order-runtime.js": "fafc5a7c36fec89a9ac032778e600bb7a234460288f94380f53b7adad61486b3",
     "compat/polyfills.js": "0529891146479992337bc2bcad920d84fb7784439294dcaee931a9a8cd56c4bd",
     "compat/product-labels.js": "2ea1ff6b3b8dc16a461572aec1b548ae64e47825b4f2d77b67ed10b10ca49d1c",
-    "compat/release-update.js": "870aa2ad1322305a08ae390b8c252427f483c16ad3236e240fcf1cfd4412a45d",
+    "compat/release-update.js": "d1ab98f5a9924ffb24e3ca73aae720005ebe859576036abc3f0bf8b6b2ef59a7",
     "compat/sweetalert.js": "626fea1079c6184fcec61b309f363b2beb33d77a85e9e5557c275d1eb940b51b",
     "compat/translations.js": "7b7180f224447a2b6e00277a9a276a6ccaa2e96f46d8a77389a71ea822fc837c"
   }
