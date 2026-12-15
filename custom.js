@@ -952,26 +952,39 @@ window.submitWizardOrder = async function () { // 🔥 async ആക്കി മ
 
 let editPinState={pin:'',pending:false,valid:false};
 let editPinGeneration=0;
+function showEditLocation(){
+ const location=[$('#edit-district').val(),$('#edit-state').val()].filter(Boolean).join(' · ');
+ $('#edit-location-display').text(location).toggle(!!location);
+}
 window.handleEditPincode = async function (val, savedPO=null) {
- const generation=++editPinGeneration;
+ const generation=++editPinGeneration,preserve=!!savedPO;
  $('#edit-pin-message').remove();
- if(savedPO){editPinState={pin:String(val),pending:false,valid:true};return;}
- editPinState={pin:String(val),pending:/^\d{6}$/.test(val),valid:false};
- $('#edit-postoffice,#edit-district,#edit-state').val('');
+ editPinState={pin:String(val),pending:!preserve&&/^[1-9]\d{5}$/.test(val),valid:preserve};
+ if(!preserve)$('#edit-postoffice,#edit-district,#edit-state').val('');
  $('#edit-postoffice-select').empty();$('#edit-po-wrapper,#single-po-display').hide();
- checkForChanges();
- if(!editPinState.pending)return;
- const message=$('<div id="edit-pin-message" class="small text-muted mt-1" role="status">Checking pincode…</div>').insertAfter('#edit-pincode');
+ if(preserve)$('#single-po-display').text(savedPO).show();
+ showEditLocation();checkForChanges();
+ if(!/^[1-9]\d{5}$/.test(val))return;
+ const message=$('<div id="edit-pin-message" class="small text-muted mt-1" role="status">Loading post offices…</div>').insertAfter('#edit-pincode');
  try{
   const rows=await KafakUI.pin(val);
   if(generation!==editPinGeneration||$('#edit-pincode').val()!==val)return;
-  const data=rows.map(p=>({...p,officename:p.officename.replace(/(?:^|[\s.]+)[BSHP][.\s]*O[.\s]*$/i,' PO').trim()}));
-  $('#edit-district').val(data[0].district);$('#edit-state').val(data[0].statename);
-  if(data.length===1){$('#edit-postoffice').val(data[0].officename);$('#single-po-display').text(data[0].officename).show();}
-  else{const select=$('#edit-postoffice-select').empty().append(new Option('Select Post Office',''));data.forEach(p=>{const option=new Option(p.officename,p.officename);option.dataset.district=p.district;option.dataset.state=p.statename;select.append(option);});$('#edit-po-wrapper').show();}
-  editPinState={pin:val,pending:false,valid:true};message.remove();updateSummaryDisplay();
-  if($('#quick-qty').val())updatePrice($('#quick-qty').val(),true);
- }catch(error){if(generation!==editPinGeneration)return;editPinState.pending=false;message.empty().text(error.message+' ').append($('<button type="button" class="btn btn-sm btn-outline-secondary">Retry</button>').on('click',()=>handleEditPincode($('#edit-pincode').val())));}
+  const normalize=name=>String(name||'').replace(/(?:^|[\s.]+)[BSHP][.\s]*O[.\s]*$/i,' PO').trim();
+  const data=rows.map(p=>({...p,officename:normalize(p.officename)}));
+  if(!preserve){$('#edit-district').val(data[0].district);$('#edit-state').val(data[0].statename);}
+  const matching=preserve&&data.find(p=>p.officename.toUpperCase()===normalize(savedPO).toUpperCase());
+  if(data.length===1&&(!preserve||matching)){
+   if(!preserve)$('#edit-postoffice').val(data[0].officename);
+   $('#single-po-display').text(preserve?savedPO:data[0].officename).show();
+  }else{
+   const select=$('#edit-postoffice-select').empty().append(new Option('Select Post Office',''));
+   data.forEach(p=>{const saved=preserve&&p===matching,option=new Option(p.officename,saved?savedPO:p.officename,false,saved);option.dataset.district=p.district;option.dataset.state=p.statename;select.append(option);});
+   if(preserve&&!matching){const option=new Option(savedPO+' (saved)',savedPO,false,true);option.dataset.district=$('#edit-district').val();option.dataset.state=$('#edit-state').val();select.append(option);}
+   $('#single-po-display').hide();$('#edit-po-wrapper').show();
+  }
+  editPinState={pin:val,pending:false,valid:true};message.remove();showEditLocation();updateSummaryDisplay();
+  if(!preserve&&$('#quick-qty').val())updatePrice($('#quick-qty').val(),true);
+ }catch(error){if(generation!==editPinGeneration)return;editPinState.pending=false;message.empty().text(error.message+' ').append($('<button type="button" class="btn btn-sm btn-outline-secondary">Retry</button>').on('click',()=>handleEditPincode($('#edit-pincode').val(),preserve?savedPO:null)));}
  finally{if(generation===editPinGeneration)checkForChanges();}
 };
 
@@ -1223,12 +1236,12 @@ function showReturningUserView(d, isActiveOrder, isServerData) {
   $('#edit-pincode').val(d.pincode);
   $('#edit-postoffice').val(d.postoffice); // (നെറ്റ്‌വർക്ക് കിട്ടിയില്ലെങ്കിൽ ഡാറ്റ പോകാതിരിക്കാൻ ആദ്യം സേവ് ചെയ്യുന്നു)
 
+  $('#edit-district').val(d.district);
+  $('#edit-state').val(d.state);
+  showEditLocation();
   if (d.pincode) {
     handleEditPincode(d.pincode, d.postoffice);
   }
-
-  $('#edit-district').val(d.district);
-  $('#edit-state').val(d.state);
 
   // Display Order ID & Date (ഡെലിവറി കഴിഞ്ഞതാണെങ്കിൽ പൂർണ്ണമായും ഹൈഡ് ചെയ്യും)
   let sCheck = String(d.Status || d.status || '').toLowerCase();
@@ -2515,6 +2528,7 @@ $(document).on('change', '#edit-postoffice-select', function () {
   const option=this.selectedOptions[0];
   if(option?.dataset.district)$('#edit-district').val(option.dataset.district);
   if(option?.dataset.state)$('#edit-state').val(option.dataset.state);
+  showEditLocation();
   updateSummaryDisplay();
   if($('#quick-qty').val())updatePrice($('#quick-qty').val(),true);
 });
