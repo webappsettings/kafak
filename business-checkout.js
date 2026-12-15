@@ -16,6 +16,10 @@
     const expected={...data,expectedTotal:priced.quote.total};
     if(JSON.stringify(expected)!==JSON.stringify(this.order.pending.data))throw Error('A previous order is awaiting confirmation. Restore that draft and retry before changing it.');
    }
+   // Editing an existing order can invalidate the inner quote while the checkout
+   // still owns the verified new-order quote. Submit that same snapshot atomically;
+   // an older in-flight edit quote must not replace it during this submission.
+   if(!this.order.pending){this.order.quoteSerial++;this.order.currentQuote=priced;}
    const result=this.order.pending?await this.order.retry():await this.order.submit(data);
    const address=scope.KafakAddress?.normalize(data)||data;
    return {...result,legacy:{...address,provider:result.quote.provider,courier:result.quote.provider,orderid:result.orderid,timestamp:result.timestamp,accessToken:result.accessToken,shortCode:result.shortCode,quantity:product.units,sku,product:result.quote.product,variant:result.quote.variant,Product_List_Amount:result.quote.productListAmount,Discount_Amount:result.quote.discountAmount,'Offer Type':result.quote.offer?.type||'','Offer Value':result.quote.offer?.value,'Offer Duration':result.quote.offer?.duration||'',Product_Amount:result.quote.productAmount,Courier_Charge:result.quote.courierAmount,Grand_Total:result.quote.total,quote:result.quote,Status:'Pending'}};

@@ -63,9 +63,9 @@
    if(!sku){checkout.priced=null;if(quick&&editingOrderId&&Number(qty)===Number(savedOrderData.quantity)&&state===savedOrderData.state&&!providerChanged)return historicalQuote(qty);return null;}
    try{return await checkout.price(sku,state,provider);}catch(error){checkout.priced=null;showAlert(error.message);return null;}
   },
-  async submit(data){await load();const quick=$('#quick-qty').is(':visible'),sku=selected(quick),provider=window.KafakOrderCourierUI?.provider(quick),p=checkout.priced;
-   // An admin re-selecting the already shown quantity fires no change event, so fetch the server quote now.
-   if(sku&&storage.getItem('kafakAdmin')==='true'&&(!p||p.sku!==sku||p.state!==data.state||(p.provider||'')!==(provider||''))&&!await checkout.price(sku,data.state,provider))throw Error('Wait for the current delivery total before submitting.');
+  async submit(data){await load();const quick=$('#quick-qty').is(':visible'),sku=selected(quick),provider=window.KafakOrderCourierUI?.provider(quick);
+   // A reorder needs a new-order quote, even when the edit view has a courier-only quote.
+   if(sku&&storage.getItem('kafakAdmin')==='true'&&!await checkout.price(sku,data.state,provider))throw Error('Wait for the current delivery total before submitting.');
    const result=await checkout.submit({...data,provider,preorderConfirmed:isOutOfStock},sku);return {res:result,data:result.legacy};}
  };
 })();

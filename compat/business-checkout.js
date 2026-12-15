@@ -90,6 +90,10 @@ function _toPrimitive(t, e) {
         });
         if (JSON.stringify(expected) !== JSON.stringify(this.order.pending.data)) throw Error("A previous order is awaiting confirmation. Restore that draft and retry before changing it.");
       }
+      if (!this.order.pending) {
+        this.order.quoteSerial++;
+        this.order.currentQuote = priced;
+      }
       const result = this.order.pending ? await this.order.retry() : await this.order.submit(data);
       const address = ((_scope$KafakAddress = scope.KafakAddress) === null || _scope$KafakAddress === void 0 ? void 0 : _scope$KafakAddress.normalize(data)) || data;
       return _objectSpread(_objectSpread({}, result), {}, {
