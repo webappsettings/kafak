@@ -892,7 +892,12 @@ window.handleEditPincode = async function(val, savedPO = null) {
       $("#single-po-display").text(data[0].officename).show();
     } else {
       const select = $("#edit-postoffice-select").empty().append(new Option("Select Post Office", ""));
-      data.forEach((p) => select.append(new Option(p.officename, p.officename)));
+      data.forEach((p) => {
+        const option = new Option(p.officename, p.officename);
+        option.dataset.district = p.district;
+        option.dataset.state = p.statename;
+        select.append(option);
+      });
       $("#edit-po-wrapper").show();
     }
     editPinState = {
@@ -1032,6 +1037,11 @@ window.nextStep = async function() {
   if (currentStep === 3.5) {
     if (!$("#po-select").val()) return showAlert(getAlert("err_select_po"));
     userData.postoffice = $("#po-select").val();
+    const office = poList.find((p) => p.officename === userData.postoffice);
+    if (office) {
+      userData.district = office.district;
+      userData.state = office.statename;
+    }
     currentStep = 4;
     showStep(4);
     return;
@@ -2507,7 +2517,11 @@ Please GPay the balance to confirm. 👍`;
 };
 $(document).on("change", "#edit-postoffice-select", function() {
   $("#edit-postoffice").val($(this).val());
+  const option = this.selectedOptions[0];
+  if (option !== null && option !== void 0 && option.dataset.district) $("#edit-district").val(option.dataset.district);
+  if (option !== null && option !== void 0 && option.dataset.state) $("#edit-state").val(option.dataset.state);
   updateSummaryDisplay();
+  if ($("#quick-qty").val()) updatePrice($("#quick-qty").val(), true);
 });
 function toggleAddressEdit() {
   $(".address-box").slideToggle();

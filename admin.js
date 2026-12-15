@@ -6533,6 +6533,7 @@ function injectLeftDrawer() {
                     <a href="https://production.kafaklife.com/kafak-business/" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark w-100 fw-bold rounded-pill py-2 mt-3">
                         <i class="fas fa-database me-1"></i> Kafak Business Database
                     </a>
+                    <button class="btn btn-outline-dark w-100 fw-bold rounded-pill py-2 mt-3" onclick="openPincodeSetup()"><i class="fas fa-map-marker-alt me-1"></i> Pincode / Post offices</button>
                 </div>
             </div>
             

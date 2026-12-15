@@ -57,12 +57,19 @@
       })[c]);
     },
     async pin(pin) {
+      if (!/^[1-9]\d{5}$/.test(String(pin))) throw Error("Enter a valid six digit pincode.");
       const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12e3);
+      const original = fetch("pincode_json_files/" + encodeURIComponent(pin) + ".json", {
+        signal: controller.signal
+      }).catch(() => null);
       try {
-        const res = await fetch("pincode_json_files/" + encodeURIComponent(pin) + ".json", {
-          signal: controller.signal
+        const override = await fetch("https://production.kafaklife.com/kafak-business/api/public/pincode?pin=" + pin, {
+          signal: controller.signal,
+          cache: "no-store"
         });
-        if (!res.ok) throw Error(res.status === 404 ? "Pincode not found. Check the number." : "Address lookup unavailable. Please retry.");
+        if (override.status === 410) throw Error("Pincode not found. Check the number.");
+        const res = override.status === 404 ? await original : override;
+        if (!res || !res.ok) throw Error((res === null || res === void 0 ? void 0 : res.status) === 404 ? "Pincode not found. Check the number." : "Address lookup unavailable. Please retry.");
         const data = await res.json();
         if (!Array.isArray(data) || !data.length) throw Error("No post offices found. Check the pincode.");
         return data;
@@ -71,6 +78,7 @@
         throw e;
       } finally {
         clearTimeout(timer);
+        controller.abort();
       }
     }
   };
@@ -146,10 +154,10 @@ document.addEventListener("DOMContentLoaded", function() {
     }));
     return scripts.get(src);
   }
-  KafakUI.adminActions = () => script("compat/order-admin-actions.js?v=20261215b");
+  KafakUI.adminActions = () => script("compat/order-admin-actions.js?v=20261215c");
   KafakUI.adminTransport = async () => {
-    await script("compat/business-admin-commands.js?v=20261215b");
-    await script("compat/business-admin-transport.js?v=20261215b");
+    await script("compat/business-admin-commands.js?v=20261215c");
+    await script("compat/business-admin-transport.js?v=20261215c");
   };
   KafakUI.datePicker = async () => {
     if (window.flatpickr) return;

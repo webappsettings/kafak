@@ -968,7 +968,7 @@ window.handleEditPincode = async function (val, savedPO=null) {
   const data=rows.map(p=>({...p,officename:p.officename.replace(/(?:^|[\s.]+)[BSHP][.\s]*O[.\s]*$/i,' PO').trim()}));
   $('#edit-district').val(data[0].district);$('#edit-state').val(data[0].statename);
   if(data.length===1){$('#edit-postoffice').val(data[0].officename);$('#single-po-display').text(data[0].officename).show();}
-  else{const select=$('#edit-postoffice-select').empty().append(new Option('Select Post Office',''));data.forEach(p=>select.append(new Option(p.officename,p.officename)));$('#edit-po-wrapper').show();}
+  else{const select=$('#edit-postoffice-select').empty().append(new Option('Select Post Office',''));data.forEach(p=>{const option=new Option(p.officename,p.officename);option.dataset.district=p.district;option.dataset.state=p.statename;select.append(option);});$('#edit-po-wrapper').show();}
   editPinState={pin:val,pending:false,valid:true};message.remove();updateSummaryDisplay();
   if($('#quick-qty').val())updatePrice($('#quick-qty').val(),true);
  }catch(error){if(generation!==editPinGeneration)return;editPinState.pending=false;message.empty().text(error.message+' ').append($('<button type="button" class="btn btn-sm btn-outline-secondary">Retry</button>').on('click',()=>handleEditPincode($('#edit-pincode').val())));}
@@ -1092,7 +1092,7 @@ window.nextStep = async function () {
     } catch (e) { $('#btn-wiz-next').prop('disabled', false).text(t.btn_next); showAlert(e.message || getAlert('err_pincode')); return; }
   }
 
-  if (currentStep === 3.5) { if (!$('#po-select').val()) return showAlert(getAlert('err_select_po')); userData.postoffice = $('#po-select').val(); currentStep = 4; showStep(4); return; }
+  if (currentStep === 3.5) { if (!$('#po-select').val()) return showAlert(getAlert('err_select_po')); userData.postoffice = $('#po-select').val(); const office=poList.find(p=>p.officename===userData.postoffice); if(office){userData.district=office.district;userData.state=office.statename;} currentStep = 4; showStep(4); return; }
   if (currentStep === 4) { if (!$('#house').val()) { showAlert(getAlert('err_house')); $('#house').focus(); return; } currentStep = 5; showStep(5); return; }
   if (currentStep === 5) { if (!$('#place').val()) { showAlert(getAlert('err_place')); $('#place').focus(); return; } updateWizardLocDisplay(); currentStep = 6; showStep(6); return; }
 
@@ -2512,7 +2512,11 @@ window.submitQuickOrder = async function () {
 
 $(document).on('change', '#edit-postoffice-select', function () {
   $('#edit-postoffice').val($(this).val());
+  const option=this.selectedOptions[0];
+  if(option?.dataset.district)$('#edit-district').val(option.dataset.district);
+  if(option?.dataset.state)$('#edit-state').val(option.dataset.state);
   updateSummaryDisplay();
+  if($('#quick-qty').val())updatePrice($('#quick-qty').val(),true);
 });
 
 
