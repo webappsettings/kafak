@@ -6,9 +6,14 @@
  api.submitOrder=(data,id)=>storage.getItem('kafakAdmin')==='true'?api.createAdminOrder(data,id):publicSubmit(data,id);
  const publicCatalog=api.catalog.bind(api),publicQuote=api.quote.bind(api);let adminCatalog=false;
  api.catalog=async()=>{if(storage.getItem('kafakAdmin')==='true'){try{const products=await api.request('/catalog');adminCatalog=true;return products;}catch(e){if(e.status!==401)throw e;}}adminCatalog=false;return publicCatalog();};
- api.quote=(sku,state,provider)=>{
-  const oid=typeof editingOrderId!=='undefined'?editingOrderId:null;
+ function creating(quick){
+  if(typeof editingOrderId==='undefined'||!editingOrderId)return true;
+  const status=String(typeof savedOrderData==='object'?(savedOrderData?.Status||savedOrderData?.status||''):'').toLowerCase();
+  return quick&&(storage.getItem('kafakAdmin')==='true'?['dispatched','delivered','completed','refunded']:['delivered','completed','refunded']).includes(status);
+ }
+ api.quote=(sku,state,provider,context)=>{
   const quick=document.querySelector('#quick-qty')?.offsetParent!==null;
+  const oid=context?.newOrder||creating(quick)?null:(typeof editingOrderId!=='undefined'?editingOrderId:null);
   const phone=(quick?document.querySelector('#edit-phone')?.value:document.querySelector('#phone')?.value)||(typeof userData==='object'?userData.phone:'');
   const params=new URLSearchParams({sku,state,...(provider?{provider}:{}),...(oid?{oid}:{phone:phone||''})});
   return api.request((adminCatalog?'/quote?':'/public/quote?')+params,oid&&!adminCatalog?{accessToken:window.kafakOrderEditorUI?.access(oid)}:{});
@@ -40,10 +45,10 @@
   for(const id of ['quantity','quick-qty']){
    const select=document.getElementById(id);if(!select)continue;
    const priorSku=select.selectedOptions[0]?.dataset.sku;
-   const sku=products.some(p=>p.sku===priorSku)?priorSku:(id==='quick-qty'&&!changed?saved?.sku:null);
+   const sku=products.some(p=>p.sku===priorSku)?priorSku:(id==='quick-qty'&&!changed?(saved?.sku||(creating(true)?products.find(p=>Number(p.units)===Number(saved?.quantity))?.sku:null)):null);
    select.replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent=(translations[$('#language-select').val()]||translations.en).dd_select||'Select Quantity';empty.disabled=true;empty.selected=true;select.append(empty);
    for(const p of products){const option=document.createElement('option');option.value=String(p.units);option.dataset.sku=p.sku;option.textContent=[productSelect?'':(p.displayName||p.name),p.variant,p.label||p.units,p.size,p.colour].filter(Boolean).join(' · ');option.selected=p.sku===sku;select.append(option);}
-   if(id==='quick-qty'&&editingOrderId&&!products.some(p=>p.sku===sku)&&!changed&&savedOrderData?.quantity){const historical=document.createElement('option');historical.value=String(savedOrderData.quantity);historical.textContent=`${savedOrderData.quantity} · ${savedOrderData.product||'Existing order'}`;historical.selected=true;select.append(historical);}
+   if(id==='quick-qty'&&editingOrderId&&!creating(true)&&!products.some(p=>p.sku===sku)&&!changed&&savedOrderData?.quantity){const historical=document.createElement('option');historical.value=String(savedOrderData.quantity);historical.textContent=`${savedOrderData.quantity} · ${savedOrderData.product||'Existing order'}`;historical.selected=true;select.append(historical);}
   }
   window.KafakMixedUI?.render();
   window.KafakOrderCourierUI?.render();
@@ -55,17 +60,18 @@
   changeProduct(){this.productChanged=true;render();const quick=$('#quick-qty').is(':visible'),control=document.querySelector(quick?'#quick-qty':'#quantity');if(control){control.selectedIndex=1;updatePrice(control.value,quick);}checkForChanges();},
   async price(qty,quick){
    const generation=++priceGeneration;await load();window.KafakOrderCourierUI?.render();checkout.serial++;checkout.order.quoteSerial++;const provider=window.KafakOrderCourierUI?.provider(quick),providerChanged=quick&&window.KafakOrderCourierUI?.changed();const sku=selected(quick),state=quick?$('#edit-state').val():(userData.state||$('#state').val());
-   if(quick&&savedOrderData?.items?.length){if(state===savedOrderData.state&&!providerChanged){checkout.priced=null;return historicalQuote(qty);}try{return await window.KafakMixedUI?.price(state,provider);}catch(error){showAlert(error.message);return null;}}
-   if(quick&&providerChanged&&!this.productChanged&&Number(qty)===Number(savedOrderData.quantity)&&state===savedOrderData.state&&['pending','sent','paid'].includes(String(savedOrderData.Status||savedOrderData.status).toLowerCase())){
+   const fresh=creating(quick);
+   if(quick&&!fresh&&savedOrderData?.items?.length){if(state===savedOrderData.state&&!providerChanged){checkout.priced=null;return historicalQuote(qty);}try{return await window.KafakMixedUI?.price(state,provider);}catch(error){showAlert(error.message);return null;}}
+   if(quick&&!fresh&&providerChanged&&!this.productChanged&&Number(qty)===Number(savedOrderData.quantity)&&state===savedOrderData.state&&['pending','sent','paid'].includes(String(savedOrderData.Status||savedOrderData.status).toLowerCase())){
     try{const quote=await api.request('/admin/courier-quote?'+new URLSearchParams({oid:editingOrderId,provider}));if(generation!==priceGeneration)return null;checkout.priced={sku:sku||savedOrderData.sku,state,provider,quote};return quote;}catch(error){checkout.priced=null;showAlert(error.message);return null;}
    }
-   if(quick&&editingOrderId&&(!savedOrderData?.sku||sku===savedOrderData.sku)&&!this.productChanged&&!providerChanged&&Number(qty)===Number(savedOrderData.quantity)&&state===savedOrderData.state){checkout.priced=null;return historicalQuote(qty);}
-   if(!sku){checkout.priced=null;if(quick&&editingOrderId&&Number(qty)===Number(savedOrderData.quantity)&&state===savedOrderData.state&&!providerChanged)return historicalQuote(qty);return null;}
+   if(quick&&!fresh&&editingOrderId&&(!savedOrderData?.sku||sku===savedOrderData.sku)&&!this.productChanged&&!providerChanged&&Number(qty)===Number(savedOrderData.quantity)&&state===savedOrderData.state){checkout.priced=null;return historicalQuote(qty);}
+   if(!sku){checkout.priced=null;if(quick&&!fresh&&editingOrderId&&Number(qty)===Number(savedOrderData.quantity)&&state===savedOrderData.state&&!providerChanged)return historicalQuote(qty);return null;}
    try{return await checkout.price(sku,state,provider);}catch(error){checkout.priced=null;showAlert(error.message);return null;}
   },
   async submit(data){await load();const quick=$('#quick-qty').is(':visible'),sku=selected(quick),provider=window.KafakOrderCourierUI?.provider(quick);
    // A reorder needs a new-order quote, even when the edit view has a courier-only quote.
-   if(sku&&storage.getItem('kafakAdmin')==='true'&&!await checkout.price(sku,data.state,provider))throw Error('Wait for the current delivery total before submitting.');
+   if(sku&&storage.getItem('kafakAdmin')==='true'&&!await checkout.price(sku,data.state,provider,{newOrder:true}))throw Error('Wait for the current delivery total before submitting.');
    const result=await checkout.submit({...data,provider,preorderConfirmed:isOutOfStock},sku);return {res:result,data:result.legacy};}
  };
 })();

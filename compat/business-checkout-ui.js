@@ -57,10 +57,16 @@ function _toPrimitive(t, e) {
     adminCatalog = false;
     return publicCatalog();
   };
-  api.quote = (sku, state, provider) => {
+  function creating(quick) {
+    var _savedOrderData, _savedOrderData2;
+    if (typeof editingOrderId === "undefined" || !editingOrderId) return true;
+    const status = String(typeof savedOrderData === "object" ? ((_savedOrderData = savedOrderData) === null || _savedOrderData === void 0 ? void 0 : _savedOrderData.Status) || ((_savedOrderData2 = savedOrderData) === null || _savedOrderData2 === void 0 ? void 0 : _savedOrderData2.status) || "" : "").toLowerCase();
+    return quick && (storage.getItem("kafakAdmin") === "true" ? ["dispatched", "delivered", "completed", "refunded"] : ["delivered", "completed", "refunded"]).includes(status);
+  }
+  api.quote = (sku, state, provider, context) => {
     var _document$querySelect, _document$querySelect2, _document$querySelect3, _window$kafakOrderEdi;
-    const oid = typeof editingOrderId !== "undefined" ? editingOrderId : null;
     const quick = ((_document$querySelect = document.querySelector("#quick-qty")) === null || _document$querySelect === void 0 ? void 0 : _document$querySelect.offsetParent) !== null;
+    const oid = context !== null && context !== void 0 && context.newOrder || creating(quick) ? null : typeof editingOrderId !== "undefined" ? editingOrderId : null;
     const phone = (quick ? (_document$querySelect2 = document.querySelector("#edit-phone")) === null || _document$querySelect2 === void 0 ? void 0 : _document$querySelect2.value : (_document$querySelect3 = document.querySelector("#phone")) === null || _document$querySelect3 === void 0 ? void 0 : _document$querySelect3.value) || (typeof userData === "object" ? userData.phone : "");
     const params = new URLSearchParams(_objectSpread(_objectSpread({
       sku,
@@ -131,11 +137,11 @@ function _toPrimitive(t, e) {
     }
     const products = !changed && saved !== null && saved !== void 0 && saved.product && !savedFamily ? [] : ((_catalog$selected = catalog.selected) === null || _catalog$selected === void 0 ? void 0 : _catalog$selected.products) || [];
     for (const id of ["quantity", "quick-qty"]) {
-      var _select$selectedOptio, _savedOrderData;
+      var _select$selectedOptio, _products$find, _savedOrderData3;
       const select = document.getElementById(id);
       if (!select) continue;
       const priorSku = (_select$selectedOptio = select.selectedOptions[0]) === null || _select$selectedOptio === void 0 ? void 0 : _select$selectedOptio.dataset.sku;
-      const sku = products.some((p) => p.sku === priorSku) ? priorSku : id === "quick-qty" && !changed ? saved === null || saved === void 0 ? void 0 : saved.sku : null;
+      const sku = products.some((p) => p.sku === priorSku) ? priorSku : id === "quick-qty" && !changed ? (saved === null || saved === void 0 ? void 0 : saved.sku) || (creating(true) ? (_products$find = products.find((p) => Number(p.units) === Number(saved === null || saved === void 0 ? void 0 : saved.quantity))) === null || _products$find === void 0 ? void 0 : _products$find.sku : null) : null;
       select.replaceChildren();
       const empty = document.createElement("option");
       empty.value = "";
@@ -151,7 +157,7 @@ function _toPrimitive(t, e) {
         option.selected = p.sku === sku;
         select.append(option);
       }
-      if (id === "quick-qty" && editingOrderId && !products.some((p) => p.sku === sku) && !changed && (_savedOrderData = savedOrderData) !== null && _savedOrderData !== void 0 && _savedOrderData.quantity) {
+      if (id === "quick-qty" && editingOrderId && !creating(true) && !products.some((p) => p.sku === sku) && !changed && (_savedOrderData3 = savedOrderData) !== null && _savedOrderData3 !== void 0 && _savedOrderData3.quantity) {
         const historical = document.createElement("option");
         historical.value = String(savedOrderData.quantity);
         historical.textContent = `${savedOrderData.quantity} · ${savedOrderData.product || "Existing order"}`;
@@ -189,8 +195,8 @@ function _toPrimitive(t, e) {
       return ((_checkout$products = checkout.products) === null || _checkout$products === void 0 || (_checkout$products = _checkout$products.find((p) => p.name === name)) === null || _checkout$products === void 0 ? void 0 : _checkout$products.displayName) || name;
     },
     productName() {
-      var _savedOrderData2, _catalog$selected2;
-      return !this.productChanged && ((_savedOrderData2 = savedOrderData) === null || _savedOrderData2 === void 0 ? void 0 : _savedOrderData2.product) || ((_catalog$selected2 = catalog.selected) === null || _catalog$selected2 === void 0 ? void 0 : _catalog$selected2.name) || "";
+      var _savedOrderData4, _catalog$selected2;
+      return !this.productChanged && ((_savedOrderData4 = savedOrderData) === null || _savedOrderData4 === void 0 ? void 0 : _savedOrderData4.product) || ((_catalog$selected2 = catalog.selected) === null || _catalog$selected2 === void 0 ? void 0 : _catalog$selected2.name) || "";
     },
     changeProduct() {
       this.productChanged = true;
@@ -203,7 +209,7 @@ function _toPrimitive(t, e) {
       checkForChanges();
     },
     async price(qty, quick) {
-      var _window$KafakOrderCou3, _window$KafakOrderCou4, _window$KafakOrderCou5, _savedOrderData3, _savedOrderData4;
+      var _window$KafakOrderCou3, _window$KafakOrderCou4, _window$KafakOrderCou5, _savedOrderData5, _savedOrderData6;
       const generation = ++priceGeneration;
       await load();
       (_window$KafakOrderCou3 = window.KafakOrderCourierUI) === null || _window$KafakOrderCou3 === void 0 || _window$KafakOrderCou3.render();
@@ -211,7 +217,8 @@ function _toPrimitive(t, e) {
       checkout.order.quoteSerial++;
       const provider = (_window$KafakOrderCou4 = window.KafakOrderCourierUI) === null || _window$KafakOrderCou4 === void 0 ? void 0 : _window$KafakOrderCou4.provider(quick), providerChanged = quick && ((_window$KafakOrderCou5 = window.KafakOrderCourierUI) === null || _window$KafakOrderCou5 === void 0 ? void 0 : _window$KafakOrderCou5.changed());
       const sku = selected(quick), state = quick ? $("#edit-state").val() : userData.state || $("#state").val();
-      if (quick && (_savedOrderData3 = savedOrderData) !== null && _savedOrderData3 !== void 0 && (_savedOrderData3 = _savedOrderData3.items) !== null && _savedOrderData3 !== void 0 && _savedOrderData3.length) {
+      const fresh = creating(quick);
+      if (quick && !fresh && (_savedOrderData5 = savedOrderData) !== null && _savedOrderData5 !== void 0 && (_savedOrderData5 = _savedOrderData5.items) !== null && _savedOrderData5 !== void 0 && _savedOrderData5.length) {
         if (state === savedOrderData.state && !providerChanged) {
           checkout.priced = null;
           return historicalQuote(qty);
@@ -224,7 +231,7 @@ function _toPrimitive(t, e) {
           return null;
         }
       }
-      if (quick && providerChanged && !this.productChanged && Number(qty) === Number(savedOrderData.quantity) && state === savedOrderData.state && ["pending", "sent", "paid"].includes(String(savedOrderData.Status || savedOrderData.status).toLowerCase())) {
+      if (quick && !fresh && providerChanged && !this.productChanged && Number(qty) === Number(savedOrderData.quantity) && state === savedOrderData.state && ["pending", "sent", "paid"].includes(String(savedOrderData.Status || savedOrderData.status).toLowerCase())) {
         try {
           const quote = await api.request("/admin/courier-quote?" + new URLSearchParams({
             oid: editingOrderId,
@@ -244,13 +251,13 @@ function _toPrimitive(t, e) {
           return null;
         }
       }
-      if (quick && editingOrderId && (!((_savedOrderData4 = savedOrderData) !== null && _savedOrderData4 !== void 0 && _savedOrderData4.sku) || sku === savedOrderData.sku) && !this.productChanged && !providerChanged && Number(qty) === Number(savedOrderData.quantity) && state === savedOrderData.state) {
+      if (quick && !fresh && editingOrderId && (!((_savedOrderData6 = savedOrderData) !== null && _savedOrderData6 !== void 0 && _savedOrderData6.sku) || sku === savedOrderData.sku) && !this.productChanged && !providerChanged && Number(qty) === Number(savedOrderData.quantity) && state === savedOrderData.state) {
         checkout.priced = null;
         return historicalQuote(qty);
       }
       if (!sku) {
         checkout.priced = null;
-        if (quick && editingOrderId && Number(qty) === Number(savedOrderData.quantity) && state === savedOrderData.state && !providerChanged) return historicalQuote(qty);
+        if (quick && !fresh && editingOrderId && Number(qty) === Number(savedOrderData.quantity) && state === savedOrderData.state && !providerChanged) return historicalQuote(qty);
         return null;
       }
       try {
@@ -265,7 +272,9 @@ function _toPrimitive(t, e) {
       var _window$KafakOrderCou6;
       await load();
       const quick = $("#quick-qty").is(":visible"), sku = selected(quick), provider = (_window$KafakOrderCou6 = window.KafakOrderCourierUI) === null || _window$KafakOrderCou6 === void 0 ? void 0 : _window$KafakOrderCou6.provider(quick);
-      if (sku && storage.getItem("kafakAdmin") === "true" && !await checkout.price(sku, data.state, provider)) throw Error("Wait for the current delivery total before submitting.");
+      if (sku && storage.getItem("kafakAdmin") === "true" && !await checkout.price(sku, data.state, provider, {
+        newOrder: true
+      })) throw Error("Wait for the current delivery total before submitting.");
       const result = await checkout.submit(_objectSpread(_objectSpread({}, data), {}, {
         provider,
         preorderConfirmed: isOutOfStock

@@ -58,11 +58,11 @@ function _toPrimitive(t, e) {
       if (!p) throw Error("Select an available product and quantity.");
       return p;
     }
-    async price(sku, state, provider) {
+    async price(sku, state, provider, context) {
       this.product(sku);
       const serial = ++this.serial;
       this.priced = null;
-      const q = await this.order.price(sku, state, provider);
+      const q = await this.order.price(sku, state, provider, context);
       if (serial !== this.serial || !q) return null;
       this.priced = {
         sku,

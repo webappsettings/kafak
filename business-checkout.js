@@ -6,7 +6,7 @@
   constructor(api,Order,storage){this.api=api;this.order=new Order(api,storage);this.products=[];this.serial=0;this.priced=null;}
   async load(){const result=await this.order.load();this.products=result.products;this.settings=result.settings;return result;}
   product(sku){const p=this.products.find(p=>p.sku===sku);if(!p)throw Error('Select an available product and quantity.');return p;}
-  async price(sku,state,provider){this.product(sku);const serial=++this.serial;this.priced=null;const q=await this.order.price(sku,state,provider);if(serial!==this.serial||!q)return null;this.priced={sku,state,provider:provider||'',quote:q};return q;}
+  async price(sku,state,provider,context){this.product(sku);const serial=++this.serial;this.priced=null;const q=await this.order.price(sku,state,provider,context);if(serial!==this.serial||!q)return null;this.priced={sku,state,provider:provider||'',quote:q};return q;}
   async submit(input,sku){
    if(input.orderid)throw Error('Use the existing-order edit workflow; do not create a duplicate.');
    const product=this.product(sku),priced=this.priced;

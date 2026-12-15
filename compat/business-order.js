@@ -112,11 +112,11 @@ function _arrayWithHoles(r) {
         settings
       };
     }
-    async price(sku, state, provider) {
+    async price(sku, state, provider, context) {
       const serial = ++this.quoteSerial;
       this.currentQuote = null;
       if (!sku || !state.trim()) return null;
-      const quote = await this.api.quote(sku, state, provider);
+      const quote = await this.api.quote(sku, state, provider, context);
       if (serial !== this.quoteSerial) return null;
       if (quote.sku !== sku || !Number.isFinite(quote.total)) throw new Error("The delivery price could not be verified.");
       this.currentQuote = {
